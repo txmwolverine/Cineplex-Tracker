@@ -1,0 +1,26 @@
+```yaml
+name: Track Avengers Doomsday on Star Cineplex
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-movie:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Star Cineplex for Avengers Doomsday
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAMBOTTOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAMCHATID }}
+        run: |
+          HTML=$(curl -fsSL -m 20 "https://ticket.cineplexbd.com")
+          if echo "$HTML" | grep -qi "doomsday"; then
+            curl -fsSL -m 15 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              -d "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "text=Avengers: Doomsday is LIVE on Star Cineplex! 
+
+https://ticket.cineplexbd.com"
+          else
+            echo "Not
