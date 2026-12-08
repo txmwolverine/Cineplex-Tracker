@@ -1,3 +1,4 @@
+```yaml
 name: Track Avengers Doomsday on Star Cineplex
 
 on:
@@ -18,7 +19,10 @@ jobs:
           if echo "$HTML" | grep -qi "doomsday"; then
             curl -fsSL -m 15 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
               -d "chat_id=${TELEGRAM_CHAT_ID}" \
-              --data-urlencode "text=Avengers: Doomsday is LIVE on Star Cineplex! https://ticket.cineplexbd.com"
+              --data-urlencode "text=Avengers: Doomsday is LIVE on Star Cineplex! 
+
+\n\nhttps://ticket.cineplexbd.com"
           else
             echo "Not listed yet"
           fi
+```
