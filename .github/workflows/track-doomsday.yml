@@ -1,0 +1,34 @@
+name: Track Movies on Star Cineplex & Jamuna Blockbuster
+
+on:
+  schedule:
+    # Dec 9-14: check every 15 minutes
+    - cron: '*/15 * 9-14 12 *'
+    # Dec 15-31: ramp up to every 5 minutes (fastest GitHub Actions allows)
+    - cron: '*/5 * 15-31 12 *'
+  workflow_dispatch:
+
+jobs:
+  check-movies:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore alerted state cache
+        uses: actions/cache@v4
+        with:
+          path: .alerted_movies.json
+          key: alerted-movies-${{ github.run_id }}
+          restore-keys: |
+            alerted-movies-
+
+      - name: Run unified cinema tracker
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Optional: override watchlist.txt or social_feeds.txt via repository variables
+          WATCH_MOVIES: ${{ vars.WATCH_MOVIES }}
+          SOCIAL_FEED_URLS: ${{ vars.SOCIAL_FEED_URLS }}
+        run: |
+          ruby tracker.rb --notify

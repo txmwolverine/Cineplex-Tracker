@@ -1,0 +1,9 @@
+telegram.env
+.env
+GITHUB_SETUP.md
+.alerted
+.alerted_movies.json
+tracker.log
+*.db
+__pycache__/
+.venv/

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dhaka Cinema Tracker — Star Cineplex &amp; Jamuna Blockbuster</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #131722;
+      --surface-2: #1b2131;
+      --border: #283147;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 16px;
+      align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button, .btn {
+      background: var(--accent); color: #fff; border: none;
+      padding: 9px 14px; border-radius: 8px; font-size: 0.875rem;
+      font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    button.secondary:hover { background: #232b40; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.err { background: var(--red); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 26px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"], input[type="url"] {
+      flex: 1; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 0.875rem;
+    }
+    input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .watch-list { display: flex; flex-direction: column; gap: 8px; }
+    .watch-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 8px;
+    }
+    .watch-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .watch-title { font-weight: 600; font-size: 0.92rem; }
+    .watch-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .badge.live { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge.soon { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge.none { background: rgba(148, 163, 184, 0.12); color: var(--muted); border: 1px solid var(--border); }
+    .badge.sc { background: rgba(124, 58, 237, 0.18); color: #c4b5fd; }
+    .badge.bb { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+    .icon-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      padding: 4px 8px; border-radius: 6px; font-size: 0.75rem;
+    }
+    .icon-btn:hover { color: var(--red); border-color: var(--red); background: transparent; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; margin-bottom: 16px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .movies-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .poster {
+      width: 100%; aspect-ratio: 2 / 3; object-fit: cover;
+      background: var(--surface-2); display: block;
+    }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-weight: 700; font-size: 0.95rem; line-height: 1.3; }
+    .card-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+    .card-footer { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 8px; font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🎬 Dhaka Cinema Tracker</h1>
+        <div class="subtitle">Live listings &amp; instant ticket alerts for Star Cineplex &amp; Jamuna Blockbuster</div>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" class="secondary" onclick="loadSnapshot()">↻ Refresh Now</button>
+        <button id="testTgBtn" onclick="testTelegram()">✈ Test Telegram Alert</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>👀 Movie Watchlist</h2>
+        <form class="input-row" onsubmit="addWatch(event)">
+          <input id="watchInput" type="text" placeholder="Add movie title (e.g. Avengers: Doomsday)" required />
+          <button type="submit">+ Watch</button>
+        </form>
+        <div id="watchList" class="watch-list"></div>
+      </div>
+
+      <div class="panel">
+        <h2>📣 Facebook / Social RSS Feeds</h2>
+        <form class="input-row" onsubmit="addFeed(event)">
+          <input id="feedInput" type="url" placeholder="Paste public Facebook Page RSS URL (e.g. from RSS.app)" required />
+          <button type="submit">+ Add Feed</button>
+        </form>
+        <div id="feedList" class="watch-list"></div>
+        <p class="hint">
+          Note: Facebook blocks unauthenticated scraping and private Groups. For public cinema Pages, generate an RSS feed via a bridge like RSS.app and paste it here to monitor announcements.
+        </p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" id="filterTabs">
+        <button class="tab active" data-filter="all" onclick="setFilter('all', this)">All Movies</button>
+        <button class="tab" data-filter="now_showing" onclick="setFilter('now_showing', this)">Now Showing</button>
+        <button class="tab" data-filter="coming_soon" onclick="setFilter('coming_soon', this)">Coming Soon</button>
+        <button class="tab" data-filter="starcineplex" onclick="setFilter('starcineplex', this)">Star Cineplex</button>
+        <button class="tab" data-filter="blockbuster" onclick="setFilter('blockbuster', this)">Jamuna Blockbuster</button>
+      </div>
+      <input id="searchInput" type="text" placeholder="Search movies..." style="max-width: 260px;" oninput="renderMovies()" />
+    </div>
+
+    <div id="moviesGrid" class="movies-grid"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let snapshot = null;
+    let activeFilter = "all";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3200);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    }
+
+    async function loadSnapshot() {
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+      try {
+        const res = await fetch("/api/snapshot");
+        snapshot = await res.json();
+        renderAll();
+      } catch (e) {
+        showToast("Failed to load listings: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Refresh Now";
+      }
+    }
+
+    function renderAll() {
+      if (!snapshot) return;
+      renderStatus();
+      renderWatchlist();
+      renderFeeds();
+      renderMovies();
+    }
+
+    function renderStatus() {
+      const bar = document.getElementById("statusBar");
+      const pills = (snapshot.sources || []).map(s => `
+        <span class="pill">
+          <span class="dot ${s.ok ? "" : "err"}"></span>
+          <strong>${esc(s.cinema)}</strong>: ${s.ok ? s.count + " movies" : esc(s.error || "Error")}
+        </span>
+      `).join("");
+      const checked = snapshot.checkedAt ? new Date(snapshot.checkedAt).toLocaleTimeString() : "";
+      bar.innerHTML = pills + `<span class="pill">Last checked: ${esc(checked)}</span>`;
+    }
+
+    function renderWatchlist() {
+      const el = document.getElementById("watchList");
+      const matches = snapshot.matches || [];
+      if (!matches.length) {
+        el.innerHTML = `<div class="hint">No movies on your watchlist yet.</div>`;
+        return;
+      }
+      el.innerHTML = matches.map(m => {
+        const now = m.nowShowing || [];
+        const soon = m.comingSoon || [];
+        let badge = `<span class="badge none">Not Listed</span>`;
+        let links = "";
+        if (now.length) {
+          badge = `<span class="badge live">Tickets Live (${now.length})</span>`;
+          links = now.map(h => `<a class="btn" style="padding:4px 9px;font-size:0.75rem;" href="${esc(h.bookingUrl)}" target="_blank">Book @ ${esc(h.cinema)} ↗</a>`).join(" ");
+        } else if (soon.length) {
+          badge = `<span class="badge soon">Coming Soon</span>`;
+          links = soon.map(h => `<a class="btn" style="padding:4px 9px;font-size:0.75rem;background:var(--surface);" href="${esc(h.url)}" target="_blank">${esc(h.cinema)} ↗</a>`).join(" ");
+        }
+        return `
+          <div class="watch-item">
+            <div class="watch-info">
+              <div class="watch-title">${esc(m.query)} ${badge}</div>
+              <div class="watch-meta">${links}</div>
+            </div>
+            <button class="icon-btn" onclick="removeWatch('${esc(m.query)}')">Remove</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderFeeds() {
+      const el = document.getElementById("feedList");
+      const feeds = snapshot.socialFeeds || [];
+      const posts = (snapshot.social && snapshot.social.posts) || [];
+      if (!feeds.length) {
+        el.innerHTML = `<div class="hint">No social RSS feeds configured yet.</div>`;
+        return;
+      }
+      el.innerHTML = feeds.map(url => `
+        <div class="watch-item">
+          <div class="watch-info">
+            <div class="watch-title" style="font-size:0.82rem;word-break:break-all;">${esc(url)}</div>
+            <div class="watch-meta">${posts.filter(p => p.source === url).length} recent posts loaded</div>
+          </div>
+          <button class="icon-btn" onclick="removeFeed('${esc(url)}')">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderMovies();
+    }
+
+    function renderMovies() {
+      const grid = document.getElementById("moviesGrid");
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      let list = snapshot.movies || [];
+      if (activeFilter === "now_showing" || activeFilter === "coming_soon") {
+        list = list.filter(m => m.status === activeFilter);
+      } else if (activeFilter === "starcineplex" || activeFilter === "blockbuster") {
+        list = list.filter(m => m.cinemaSlug === activeFilter);
+      }
+      if (q) {
+        list = list.filter(m => (m.title || "").toLowerCase().includes(q));
+      }
+      if (!list.length) {
+        grid.innerHTML = `<div class="hint">No movies match your filter.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(m => `
+        <div class="card">
+          ${m.posterUrl ? `<img class="poster" src="${esc(m.posterUrl)}" alt="${esc(m.title)}" loading="lazy" />` : `<div class="poster"></div>`}
+          <div class="card-body">
+            <div class="card-title">${esc(m.title)}</div>
+            <div class="card-badges">
+              <span class="badge ${m.cinemaSlug === 'starcineplex' ? 'sc' : 'bb'}">${esc(m.cinema)}</span>
+              <span class="badge ${m.status === 'now_showing' ? 'live' : 'soon'}">${m.status === 'now_showing' ? 'Now Showing' : 'Coming Soon'}</span>
+            </div>
+            <div class="card-footer">
+              <span style="font-size:0.78rem;color:var(--muted);">${esc((m.formats || []).join(" · "))}</span>
+              <a class="btn" style="padding:5px 10px;font-size:0.78rem;" href="${esc(m.bookingUrl)}" target="_blank">
+                ${m.status === 'now_showing' ? 'Book ↗' : 'Details ↗'}
+              </a>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function addWatch(e) {
+      e.preventDefault();
+      const input = document.getElementById("watchInput");
+      const title = input.value.trim();
+      if (!title) return;
+      await fetch("/api/watchlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add", title })
+      });
+      input.value = "";
+      showToast("Added to watchlist: " + title);
+      await loadSnapshot();
+    }
+
+    async function removeWatch(title) {
+      await fetch("/api/watchlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "remove", title })
+      });
+      showToast("Removed: " + title);
+      await loadSnapshot();
+    }
+
+    async function addFeed(e) {
+      e.preventDefault();
+      const input = document.getElementById("feedInput");
+      const url = input.value.trim();
+      if (!url) return;
+      await fetch("/api/social-feeds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add", url })
+      });
+      input.value = "";
+      showToast("Feed added");
+      await loadSnapshot();
+    }
+
+    async function removeFeed(url) {
+      await fetch("/api/social-feeds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "remove", url })
+      });
+      showToast("Feed removed");
+      await loadSnapshot();
+    }
+
+    async function testTelegram() {
+      const btn = document.getElementById("testTgBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/test-telegram", { method: "POST" });
+        const data = await res.json();
+        showToast(data.ok ? "Telegram test alert sent!" : "Telegram failed (check telegram.env)");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadSnapshot();
+  </script>
+</body>
+</html>
