@@ -1,2 +1,3 @@
 # Optional: Add public Facebook Page RSS/Atom feed URLs (one per line)
 # Example (from RSS.app, FetchRSS, etc.): https://rss.app/feeds/example.xml
+https://fetchrss.com/feed/1xcTBt0Ep1NE1xcTB0DN79Le.rss
