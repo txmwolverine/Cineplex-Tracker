@@ -342,6 +342,21 @@ if __FILE__ == $PROGRAM_NAME
       new_alerts += 1
     end
 
+    m["comingSoon"].each do |hit|
+      key = "soon:#{hit['id']}:#{normalize_query(query)}"
+      next if alerted[key]
+
+      release_info = hit["releaseDate"] ? " (Release: #{hit['releaseDate']})" : ""
+      msg = "🎬 COMING SOON: #{hit['title']} listed at #{hit['cinema']}#{release_info}!\nDetails: #{hit['url']}"
+      log_line("FOUND COMING SOON: #{hit['title']} at #{hit['cinema']} (#{hit['url']})")
+      if notify_mode
+        send_macos_notification("#{hit['title']} — Coming Soon!", "#{hit['cinema']}#{release_info}")
+        send_telegram(msg)
+      end
+      alerted[key] = Time.now.utc.iso8601
+      new_alerts += 1
+    end
+
     m["socialHits"].each do |post|
       key = "social:#{post['link']}:#{normalize_query(query)}"
       next if post["link"].to_s.empty? || alerted[key]
@@ -360,6 +375,6 @@ if __FILE__ == $PROGRAM_NAME
     File.write(ALERTED_FILE, JSON.pretty_generate(alerted))
   elsif new_alerts == 0
     total = snapshot["movies"].size
-    log_line("Checked #{total} movies across Star Cineplex & Jamuna Blockbuster. No new Now Showing matches.")
+    log_line("Checked #{total} movies across Star Cineplex & Jamuna Blockbuster. No new matches.")
   end
 end
