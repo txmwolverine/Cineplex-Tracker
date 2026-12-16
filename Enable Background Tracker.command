@@ -22,7 +22,7 @@ cat > "$PLIST_PATH" <<EOF
     <string>$SCRIPT_DIR/check_doomsday.sh</string>
   </array>
   <key>StartInterval</key>
-  <integer>600</integer>
+  <integer>120</integer>
   <key>RunAtLoad</key>
   <true/>
 </dict>
@@ -32,5 +32,5 @@ EOF
 launchctl unload "$PLIST_PATH" 2>/dev/null || true
 launchctl load "$PLIST_PATH"
 
-echo "Background tracker enabled! Checking Star Cineplex every 10 minutes."
+echo "Background tracker enabled! Checking Star Cineplex & Jamuna Blockbuster every 2 minutes."
 echo "You can close this window—it will keep running silently."

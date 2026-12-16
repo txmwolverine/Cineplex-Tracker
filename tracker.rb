@@ -54,7 +54,11 @@ def http_get(url, limit = 5)
     new_url = URI.join(url, location).to_s
     http_get(new_url, limit - 1)
   when Net::HTTPSuccess
-    res.body.force_encoding("UTF-8")
+    body = res.body.force_encoding("UTF-8")
+    if body =~ /Just a moment\.\.\.|cf-browser-verification|Attention Required!\s*\|\s*Cloudflare/i
+      raise "HTTP #{res.code} blocked by anti-bot challenge for #{url}"
+    end
+    body
   else
     raise "HTTP #{res.code} for #{url}"
   end
@@ -97,6 +101,8 @@ def fetch_starcineplex
       }
     end
   end
+
+  raise "No movies returned from Star Cineplex API" if movies.empty?
 
   { "cinema" => "Star Cineplex", "ok" => true, "movies" => movies }
 rescue StandardError => e
@@ -156,6 +162,8 @@ def fetch_blockbuster
   rescue StandardError
     # Upcoming page is optional if it fails
   end
+
+  raise "No movie cards found on Jamuna Blockbuster (possible block or layout change)" if movies.empty?
 
   { "cinema" => "Jamuna Blockbuster", "ok" => true, "movies" => movies }
 rescue StandardError => e
@@ -302,6 +310,55 @@ def collect_snapshot(watchlist = nil, feed_urls = nil)
   }
 end
 
+def block_like_error?(err)
+  err.to_s =~ /HTTP (401|403|429|503)\b|blocked|anti-bot|Cloudflare|forbidden|too many requests/i
+end
+
+def check_source_health(snapshot, alerted, notify_mode)
+  new_alerts = 0
+  sources = snapshot["sources"].map { |s| [s["cinema"], s["ok"], s["error"]] }
+
+  snapshot["socialFeeds"].each do |feed_url|
+    err = snapshot["social"]["errors"].find { |e| e["url"] == feed_url }
+    sources << ["Social Feed (#{URI.parse(feed_url).host rescue feed_url})", err.nil?, err && err["error"]]
+  end
+
+  sources.each do |name, ok, error|
+    err_key = "err:#{name}"
+    fail_key = "failcount:#{name}"
+
+    if ok
+      if alerted.delete(err_key) && notify_mode
+        msg = "✅ RECOVERED: #{name} is reachable again."
+        log_line("RECOVERED: #{name}")
+        send_macos_notification("#{name} Recovered", "Tracker connection is working again.")
+        send_telegram(msg)
+      end
+      alerted.delete(fail_key)
+      next
+    end
+
+    count = alerted[fail_key].to_i + 1
+    alerted[fail_key] = count
+    is_block = block_like_error?(error)
+    log_line("SOURCE ERROR (#{name}, attempt #{count}): #{error}")
+
+    # Alert immediately on HTTP block/rate-limit codes, or after 2 consecutive failures for transient errors
+    next if alerted[err_key] || (!is_block && count < 2)
+
+    title = is_block ? "⚠️ IP BLOCKED / RATE LIMITED: #{name}" : "⚠️ TRACKER ERROR: #{name}"
+    msg = "#{title}\nReason: #{error}\n(Consider switching Mac interval from 2 min back to 5-10 min if blocked.)"
+    if notify_mode
+      send_macos_notification(title, error.to_s)
+      send_telegram(msg)
+    end
+    alerted[err_key] = Time.now.utc.iso8601
+    new_alerts += 1
+  end
+
+  new_alerts
+end
+
 if __FILE__ == $PROGRAM_NAME
   load_env_file(TELEGRAM_ENV_FILE)
 
@@ -324,7 +381,8 @@ if __FILE__ == $PROGRAM_NAME
   end
 
   alerted = File.exist?(ALERTED_FILE) ? (JSON.parse(File.read(ALERTED_FILE)) rescue {}) : {}
-  new_alerts = 0
+  original_alerted = alerted.dup
+  new_alerts = check_source_health(snapshot, alerted, notify_mode)
 
   snapshot["matches"].each do |m|
     query = m["query"]
@@ -371,9 +429,11 @@ if __FILE__ == $PROGRAM_NAME
     end
   end
 
-  if new_alerts > 0 && notify_mode
+  if alerted != original_alerted && notify_mode
     File.write(ALERTED_FILE, JSON.pretty_generate(alerted))
-  elsif new_alerts == 0
+  end
+
+  if new_alerts == 0
     total = snapshot["movies"].size
     log_line("Checked #{total} movies across Star Cineplex & Jamuna Blockbuster. No new matches.")
   end
